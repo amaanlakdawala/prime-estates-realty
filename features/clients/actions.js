@@ -179,3 +179,15 @@ export async function callAboutMatch(matchId) {
     return { success: true };
   });
 }
+
+// Dashboard: "Email me today's summary" — the morning alert, now, to the alert address (does not count as today's).
+export async function sendAlertNow() {
+  return run(async () => {
+    const { firm } = await requireFirmRow();
+    const { alertFirm, alertEmailOf } = await import('./alerts');
+    const to = alertEmailOf(firm);
+    if (!to) throw new Error('Add an email address in Firm profile first.');
+    const r = await alertFirm(firm, { to, markSent: false });
+    return { text: r.sent ? `Sent to ${to}.` : `Nothing to send: ${r.reason}.` };
+  });
+}

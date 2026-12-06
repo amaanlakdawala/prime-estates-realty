@@ -22,6 +22,7 @@ file, click **Run**. Each file is safe to run again unless it says otherwise bel
 | 13 | `13_lead_owners.sql` | The owner (decision maker) of each lead, found on the web |
 | 14 | `14_services.sql` | Add-ons: portal leads, listing checks (owner numbers), WhatsApp assistant |
 | 15 | `15_clients.sql` | Clients: requirements, automatic matching to listings, pipeline, dashboard |
+| 16 | `16_match_alerts.sql` | Daily match alert: each firm's morning email with new matches and follow-ups due |
 
 ## Scheduled jobs (`cron/`), last
 
@@ -31,6 +32,7 @@ These need your site address and `CRON_SECRET` typed in. Don't commit a filled-i
 | File | What it does | Needs |
 | --- | --- | --- |
 | `cron/auto_call_cron.sql` | Every minute: places due enquiry calls, saves results | 05 |
+| `cron/match_alerts_cron.sql` | Every 5 minutes, 9:00–9:25 am IST: sends the morning match alerts | 16 |
 | `cron/sales_caller_cron.sql` | Every 10 minutes, Mon–Sat in calling hours: places the next sales call | 12 |
 
 ## Extras (`extras/`), only when needed
@@ -47,4 +49,4 @@ These need your site address and `CRON_SECRET` typed in. Don't commit a filled-i
 | --- | --- |
 | `later/social_replies.sql` | Automatic replies to Instagram and Facebook comments (planned) |
 
-A new feature's SQL gets the next number (16, 17, ...) and a line in the table above.
+A new feature's SQL gets the next number (17, 18, ...) and a line in the table above.

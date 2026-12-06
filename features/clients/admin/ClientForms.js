@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
-import { addClient, addClientNote, saveRequirement, updateClientStage } from '../actions';
+import { addClient, addClientNote, saveRequirement, sendAlertNow, updateClientStage } from '../actions';
 import { STAGES } from '../format';
 
 function useAction() {
@@ -113,5 +113,18 @@ export function NoteForm({ clientId }) {
         {note}
       </div>
     </form>
+  );
+}
+
+// Dashboard: send this morning's alert now, to see what arrives each day.
+export function SendAlertButton() {
+  const { act, pending, note } = useAction();
+  return (
+    <span className="inline-flex flex-col items-end gap-1">
+      <button type="button" className="btn-outline" disabled={pending} onClick={() => act(() => sendAlertNow(), (r) => r.text)}>
+        {pending ? 'Sending…' : "Email me today's summary"}
+      </button>
+      {note}
+    </span>
   );
 }

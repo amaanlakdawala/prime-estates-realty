@@ -49,6 +49,17 @@ export default function FirmForm({ firm, adminFields = false }) {
       {field('rera_no', 'MahaRERA agent number', firm.mahareraAgentNo, { optional: true, hint: 'Every MahaRERA mention on the site stays hidden until this is filled in.' })}
       {field('logo_url', 'Logo image link', firm.logoUrl, { optional: true, placeholder: 'https://…/logo.png' })}
       {field('hero_url', 'Home page photo or video link', firm.heroUrl, { optional: true, wide: true, placeholder: 'https://…/building.jpg or …/tour.mp4', hint: 'Shown behind the headline. Empty = sample photo collage.' })}
+      <fieldset className="rounded-lg border border-line p-4 sm:col-span-2">
+        <legend className="px-1 font-medium">Daily match alert</legend>
+        <label className="flex cursor-pointer items-start gap-3">
+          <input type="checkbox" name="match_alerts_enabled" defaultChecked={firm.matchAlertsEnabled} className="mt-1 h-4 w-4 accent-brand" />
+          <span>
+            <span className="block font-medium">Every morning at 9, send the new matches and today&apos;s follow-ups</span>
+            <span className="text-sm text-muted">Which listings fit which clients, ready to share. Sent only when there is something new.</span>
+          </span>
+        </label>
+        <div className="mt-3 max-w-md">{field('match_alert_email', 'Send it to', firm.matchAlertEmail, { type: 'email', optional: true, placeholder: firm.email || 'you@yourfirm.in', hint: 'Empty = the email above.' })}</div>
+      </fieldset>
       {adminFields && (
         <label className="flex cursor-pointer items-start gap-3 rounded-lg border border-line p-4 sm:col-span-2 has-[:checked]:border-brand has-[:checked]:bg-brand-light">
           <input type="checkbox" name="website_enabled" defaultChecked={firm.websiteEnabled} className="mt-1 h-4 w-4 accent-brand" />

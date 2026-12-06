@@ -37,6 +37,9 @@ function contactFields(formData) {
     localities: text(formData, 'localities', 1000).split(',').map((l) => l.trim()).filter(Boolean).slice(0, 40),
     logo_url: text(formData, 'logo_url', 500),
     hero_url: text(formData, 'hero_url', 500),
+    // supabase/16_match_alerts.sql. The new-firm form has no such switch: alerts start on.
+    match_alerts_enabled: formData.has('match_alert_email') ? formData.get('match_alerts_enabled') === 'on' : true,
+    match_alert_email: text(formData, 'match_alert_email', 120),
   };
 }
 

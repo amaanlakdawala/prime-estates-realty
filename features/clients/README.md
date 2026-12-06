@@ -36,6 +36,23 @@ in an asked-for area, a region that contains it ("Western suburbs"), or an area 
 base's map positions). Score out of 100: area 40, budget 25, BHK 20, type 10, deal 5; unknown parts count half.
 Shown from 55. New fits appear as "new"; fits that stop holding are removed unless the team already acted.
 
+## Daily match alert (`alerts.js`)
+
+Every morning at 9 (IST) each firm with alerts on gets one email: the matches made since yesterday's alert, with
+the client, what they want, the listing, the fit and why, plus the follow-ups due today or overdue, and a button
+to the dashboard. Nothing is sent on a day with nothing new. Before building it, the run refreshes the firm's
+clients and matches, so recommendations also update without anyone opening the panel.
+
+- Firm profile: switch it off, or send it to another address (empty = the firm's email). New firms start with it on.
+- Dashboard: **Email me today's summary** sends it now, to see what arrives.
+- Schedule: `supabase/cron/match_alerts_cron.sql` pings `/api/clients/daily-alerts` every 5 minutes from 9:00 to
+  9:25 am; each ping handles the firms not done yet (18 s per ping).
+- Email: Brevo (free plan: 300 emails a day, no domain needed). Netlify env `BREVO_API_KEY`, and `ALERT_FROM_EMAIL`,
+  an address verified in Brevo → Senders. Optional `ALERT_FROM_NAME` (default Nexora).
+- WhatsApp (optional, once the Meta app exists): a template approved by Meta with 4 body variables (firm name,
+  new matches, follow-ups due, dashboard link): `WHATSAPP_ALERT_TEMPLATE`, `WHATSAPP_ALERT_NUMBER_ID` (the platform's
+  own number), `WHATSAPP_ACCESS_TOKEN`; sent to the firm's WhatsApp number.
+
 ## Setup
 
 Run `supabase/15_clients.sql`. Until then the dashboard says the system is being set up and the rest of the

@@ -7,6 +7,7 @@ import { describeRequirement } from '../requirement';
 import { STAGES, sourceLabel, stageOf, todayIST } from '../format';
 import { firmRow, loadMatches, notSetUp } from './data';
 import MatchCard from './MatchCard';
+import { SendAlertButton } from './ClientForms';
 
 const ACTIVE = ['new', 'contacted', 'site_visit', 'negotiation'];
 
@@ -57,7 +58,10 @@ export default async function DashboardPage() {
           <h1 className="text-3xl font-semibold">Dashboard</h1>
           <p className="mt-1 text-muted">What needs you today. Clients come in from your website, chatbot, WhatsApp, portals and AI calls, and are matched to your listings automatically.</p>
         </div>
-        <Link href="/admin/clients" className="btn-outline">All clients</Link>
+        <div className="flex flex-wrap items-start gap-2">
+          <SendAlertButton />
+          <Link href="/admin/clients" className="btn-outline">All clients</Link>
+        </div>
       </div>
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
