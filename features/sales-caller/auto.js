@@ -23,12 +23,14 @@ async function allRows(query) {
   }
 }
 
-// Who is the better prospect, as call groups (lower first). Answer rates are too low across the board to rank
+// Who is the better prospect, as call groups (lower first). Brokers who pay for portal leads come first. Answer rates are too low across the board to rank
 // by results (Nov 2026: about 4% for both group and Google leads), so the order follows who can pay and who
 // needs the service: busy brokers without a website need everything, busy ones with a website still need AI
 // calling and reels, smaller brokers without a website are the easiest Website plan sale. Brokers known only
 // by their number (WhatsApp group list) come last: lowest results so far, and nothing known about them.
 export const CALL_GROUPS = [
+  // Pays for portal leads (found on the web, or said so on a call): the AI calling pitch fits best (Dec 2026).
+  { label: 'Uses property portals', test: (l) => Boolean(l.portals) },
   { label: 'Top broker, no website', test: (l) => isTopBroker(l) && !l.website },
   { label: 'Top broker', test: (l) => isTopBroker(l) },
   { label: 'Established, no website', test: (l) => !l.website && (l.review_count ?? 0) >= 10 && (l.rating ?? 0) >= 4 && !isUnknownName(l.name) },

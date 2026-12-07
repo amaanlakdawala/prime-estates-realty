@@ -23,6 +23,7 @@ file, click **Run**. Each file is safe to run again unless it says otherwise bel
 | 14 | `14_services.sql` | Add-ons: portal leads, listing checks (owner numbers), WhatsApp assistant |
 | 15 | `15_clients.sql` | Clients: requirements, automatic matching to listings, pipeline, dashboard |
 | 16 | `16_match_alerts.sql` | Daily match alert: each firm's morning email with new matches and follow-ups due |
+| 17 | `17_lead_portals.sql` | Which property portals each lead advertises on (portal brokers are called first) |
 
 ## Scheduled jobs (`cron/`), last
 

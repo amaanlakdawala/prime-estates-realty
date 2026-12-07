@@ -4,9 +4,12 @@ import { createAdminClient } from '@/lib/supabase/admin';
 import { addToSarvamCampaign, sarvamCallInfo } from '@/lib/sarvam';
 import { toIndianMobile } from '@/lib/voice';
 import { cleanName, isUnknownName } from '@/lib/leads';
+import { portalsIn } from '@/lib/lead-owner';
 import { MISSED, describeCall } from './format';
 
 export const SALES_WEBHOOK_PATH = '/api/sales-calls/webhook';
+// Set to true in the same change that pushes the portal pitch (agent variable `portals`) to the Sarvam agent.
+const AGENT_HAS_PORTALS = false;
 
 // Calls go through the Sarvam campaign "Riya sales calls": this account may call only OTP-verified numbers
 // with single API calls (HTTP 402 for anyone else), a campaign may call anyone. The campaign holds the agent
@@ -71,6 +74,8 @@ function callVariables(lead, demoSlug) {
     city: lead.city || 'Mumbai',
     area: lead.locality || '',
     has_website: lead.website ? 'yes' : 'no',
+    // e.g. '99acres, MagicBricks'; empty when not known. Sent only once the agent has the variable (prompt.md).
+    ...(AGENT_HAS_PORTALS && { portals: String(lead.portals ?? '').replace('Portals', 'property portals') }),
     demo_ready: demoSlug ? 'yes' : 'no', // a sample website already made for them (sent on WhatsApp, never read out)
     company_name: OWNER.company,
     owner_whatsapp: OWNER.whatsapp,
@@ -138,6 +143,14 @@ export async function handleCallReport(report) {
     update.next_follow_up = new Date(Date.now() + 864e5).toISOString().slice(0, 10); // tomorrow: send the WhatsApp, confirm the demo
   }
   if (Object.keys(update).length && lead?.status !== 'do_not_contact') await db.from('leads').update(update).eq('id', call.lead_id);
+  // Portals the broker named (they pay for portal leads): marks them for the portal pitch and the first call group.
+  // Separate update, so a database without supabase/17_lead_portals.sql still saves everything above.
+  const said = portalsIn(r.lead_sources);
+  if (said.length) {
+    const { data: row } = await db.from('leads').select('portals').eq('id', call.lead_id).maybeSingle();
+    const merged = [...new Set([...String(row?.portals ?? '').split(', ').filter(Boolean), ...said])].join(', ');
+    await db.from('leads').update({ portals: merged, portals_source: 'Said on a call' }).eq('id', call.lead_id);
+  }
   await db.from('lead_activities').insert({ lead_id: call.lead_id, kind: 'call', body: describeCall(info) });
   return true;
 }

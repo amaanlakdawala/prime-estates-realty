@@ -145,6 +145,7 @@ export default function LeadsTable({ leads, today }) {
                   </td>
                   <td className="px-4 py-3">
                     {l.website ? <span className="text-muted">Has website</span> : <span className="rounded bg-red-100 px-1.5 py-0.5 text-xs font-semibold text-red-800">No website</span>}
+                    {l.portals && <span className="mt-1 block text-xs font-semibold text-brand" title="Advertises on these property portals">On {l.portals}</span>}
                   </td>
                   <td className="px-4 py-3 text-muted">{l.rating ? `${l.rating}★ (${l.review_count})` : '—'}</td>
                   <td className="px-4 py-3"><span className="font-display text-lg font-semibold">{l.score}</span></td>

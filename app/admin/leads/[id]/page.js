@@ -51,6 +51,9 @@ export default async function LeadPage({ params }) {
   );
   const details = [
     ['Owner', owner],
+    ['Property portals', lead.portals
+      ? <span key="p" className="block"><span className="font-semibold">{lead.portals}</span>{lead.portals_source && <span className="mt-0.5 block text-xs text-muted">{lead.portals_source}</span>}</span>
+      : <span key="p" className="text-muted">{lead.portals_checked_at ? 'None found on the web' : 'Not searched yet'}</span>],
     ['Phone', lead.phone || 'Not listed on Google'],
     ['Website', lead.website ? <a key="w" href={lead.website} target="_blank" rel="noopener noreferrer" className="break-all text-brand underline">{lead.website.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '')}</a> : <span key="w" className="font-semibold text-red-700">None</span>],
     ['Address', lead.address || '—'],

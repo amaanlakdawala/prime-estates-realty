@@ -5,7 +5,7 @@ import { isUuid, requirePlatformAdmin as requireAdmin } from '@/lib/auth';
 import { createAdminClient } from '@/lib/supabase/admin';
 import { searchPlaces } from '@/lib/places';
 import { cleanName, isUnknownName, LEAD_STATUSES, scoreLead } from '@/lib/leads';
-import { findOwner } from '@/lib/lead-owner';
+import { researchLead } from '@/lib/lead-owner';
 import { RESERVED_SLUGS } from '@/lib/site';
 
 const MONTHLY_LIMIT = Number(process.env.LEADS_MONTHLY_REQUEST_LIMIT) || 900;
@@ -79,38 +79,46 @@ export async function searchLeads({ city, locality, query, pageToken = null, req
   }
 }
 
-// Searches the web for the person who runs the brokerage and saves it on the lead (lib/lead-owner.js).
-// Leads known only by their number have no firm name to search for.
+// Searches the web for the person who runs the brokerage and the property portals it advertises on, and saves
+// both on the lead (lib/lead-owner.js). Leads known only by their number have no firm name to search for.
+const SQL_HINT = (msg) => (msg.includes('portals') ? 'Run supabase/17_lead_portals.sql in Supabase first.'
+  : msg.includes('owner_') ? 'Run supabase/13_lead_owners.sql in Supabase first.' : msg);
+
 export async function findLeadOwner(leadId) {
   try {
     await requirePlatformAdmin();
     if (!isUuid(leadId)) throw new Error('Unknown lead.');
     const db = createAdminClient();
-    const { data: lead } = await db.from('leads').select('id, name, address, city, website, phone').eq('id', leadId).single();
+    const { data: lead, error: readError } = await db.from('leads').select('id, name, address, city, website, phone, portals').eq('id', leadId).maybeSingle();
+    if (readError) throw new Error(SQL_HINT(readError.message));
     if (!lead) throw new Error('Unknown lead.');
     if (isUnknownName(lead.name)) return { owner: null, skipped: true };
 
-    const owner = await findOwner(lead);
+    const { owner, portals, portalsSource } = await researchLead(lead);
+    // Portals a broker named on a call are kept; the web search only adds to them.
+    const allPortals = [...new Set([...String(lead.portals ?? '').split(', ').filter(Boolean), ...portals])].join(', ');
+    const now = new Date().toISOString();
     const { error } = await db.from('leads').update({
-      owner_name: owner?.name ?? '', owner_role: owner?.role ?? '', owner_source: owner?.source ?? '',
-      owner_checked_at: new Date().toISOString(),
+      owner_name: owner?.name ?? '', owner_role: owner?.role ?? '', owner_source: owner?.source ?? '', owner_checked_at: now,
+      portals: allPortals, portals_source: portalsSource || (allPortals ? 'Said on a call' : ''), portals_checked_at: now,
     }).eq('id', leadId);
-    if (error) throw new Error(error.message.includes('owner_') ? 'Run supabase/13_lead_owners.sql in Supabase first.' : error.message);
+    if (error) throw new Error(SQL_HINT(error.message));
     if (owner) await logActivity(db, leadId, 'note', `Owner found on the web: ${owner.name} (${owner.role}). ${owner.source}`);
-    return { owner };
+    if (portals.length) await logActivity(db, leadId, 'note', `Advertises on ${portals.join(', ')}. ${portalsSource}`);
+    return { owner, portals };
   } catch (err) {
     return { error: err.message };
   }
 }
 
-// Leads whose owner was never searched for, best prospects first (for "Find owners" on the leads page).
+// Leads not yet searched on the web (owner or portals), best prospects first (for the leads page).
 export async function ownerlessLeadIds() {
   try {
     await requirePlatformAdmin();
     const { data, error } = await createAdminClient().from('leads').select('id, name')
-      .is('owner_checked_at', null).not('status', 'in', '(do_not_contact,won,lost)')
+      .or('owner_checked_at.is.null,portals_checked_at.is.null').not('status', 'in', '(do_not_contact,won,lost)')
       .order('score', { ascending: false }).order('created_at').limit(1000);
-    if (error) throw new Error(error.message.includes('owner_') ? 'Run supabase/13_lead_owners.sql in Supabase first.' : error.message);
+    if (error) throw new Error(SQL_HINT(error.message));
     return { ids: (data ?? []).filter((l) => !isUnknownName(l.name)).map((l) => l.id) };
   } catch (err) {
     return { error: err.message };

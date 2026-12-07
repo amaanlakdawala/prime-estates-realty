@@ -43,6 +43,7 @@ export default function LeadFinder({ used, limit, keyConfigured }) {
       if (result.skipped) continue;
       sum.ownersChecked += 1;
       if (result.owner) sum.owners += 1;
+      if (result.portals?.length) sum.portals = (sum.portals ?? 0) + 1;
       setTotals({ ...sum });
     }
   }
@@ -149,8 +150,8 @@ export default function LeadFinder({ used, limit, keyConfigured }) {
             <label className="flex items-start gap-3 rounded-lg border border-line px-4 py-3 text-[15px] lg:col-span-2">
               <input type="checkbox" checked={findOwners} onChange={(e) => setFindOwners(e.target.checked)} disabled={running} className="mt-1 h-4 w-4 accent-brand" />
               <span>
-                Find each new lead&apos;s owner on the web
-                <span className="block text-sm text-muted">The person who runs the firm (owner, proprietor, founder or partner), from its website, MahaRERA and listings like JustDial. A few seconds per lead, using Gemini.</span>
+                Find each new lead&apos;s owner and portals on the web
+                <span className="block text-sm text-muted">The person who runs the firm (owner, proprietor, founder or partner), and whether it advertises on 99acres, MagicBricks or Housing (those are called first). A few seconds per lead, using Gemini.</span>
               </span>
             </label>
           </div>
@@ -161,7 +162,7 @@ export default function LeadFinder({ used, limit, keyConfigured }) {
             ) : (
               <>
                 <button type="button" className="btn-primary" onClick={run} disabled={!keyConfigured || !queryList.length || remaining === 0}>Find leads</button>
-                <button type="button" className="btn-outline" onClick={ownersOfEarlierLeads}>Find owners of earlier leads</button>
+                <button type="button" className="btn-outline" onClick={ownersOfEarlierLeads}>Find owners and portals of earlier leads</button>
               </>
             )}
             <p className="text-sm text-muted">
@@ -176,6 +177,7 @@ export default function LeadFinder({ used, limit, keyConfigured }) {
                 {[
                   totals.requests > 0 && `${totals.found} found, ${totals.added} new leads, ${totals.requests} requests used`,
                   totals.ownersChecked > 0 && `owner found for ${totals.owners} of ${totals.ownersChecked}`,
+                  totals.ownersChecked > 0 && `${totals.portals ?? 0} on property portals`,
                 ].filter(Boolean).join(' · ')}
               </p>
               <ol className="mt-2 max-h-48 space-y-0.5 overflow-y-auto text-sm">
