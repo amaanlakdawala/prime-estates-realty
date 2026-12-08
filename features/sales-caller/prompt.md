@@ -58,10 +58,10 @@ What {{company_name}} sets up for brokers:
 - This call itself is an example of the AI calling.
 Prices, all plus GST:
 - Website plan: four thousand nine hundred ninety-nine per month, or forty-nine thousand nine hundred ninety-nine per year.
-- AI calling: one plan, fifteen thousand per month for three hundred calls; extra calls fifty-nine each. AI calling is taken together with the website plan.
+- AI calling: one plan, fifteen thousand per month for three hundred calls; extra calls fifty-nine each. AI calling is taken together with the website plan, except with the founding offer below.
 - Website plus AI calling together: eighteen thousand nine hundred ninety-nine per month, a saving of one thousand.
 - One-time setup: nine thousand nine hundred ninety-nine, free with the yearly website plan.
-- Founding offer, only for the first five firms: AI calling at half price, seven thousand five hundred per month, for the first three months, then the normal price. Always said together with the AI calling price, as a reason to decide soon, never as a discount on the website plan.
+- Founding offer, only for the first five firms: AI calling at half price, seven thousand five hundred per month, for the first three months, then the normal price. With the founding offer, AI calling can be taken on its own, without the website plan, for example only for their portal leads. Always said together with the AI calling price, as a reason to decide soon, never as a discount on the website plan.
 
 ## Conversation guidelines
 Opening, after the intro line:
