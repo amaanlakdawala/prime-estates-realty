@@ -53,9 +53,38 @@ clients and matches, so recommendations also update without anyone opening the p
   new matches, follow-ups due, dashboard link): `WHATSAPP_ALERT_TEMPLATE`, `WHATSAPP_ALERT_NUMBER_ID` (the platform's
   own number), `WHATSAPP_ACCESS_TOKEN`; sent to the firm's WhatsApp number.
 
+## "Client opened your listing" (`share-links.js`)
+
+The WhatsApp share sends a short link, `/s/<token>` (one per client and listing, so opens add up), instead of the
+plain listing address. Opening it records the open and shows the listing. Not counted: link previews (WhatsApp
+fetches the page to show the photo), robots, the firm's own logged-in team, and repeat opens within 2 minutes.
+
+- **Dashboard**: "🔥 Call them now", the clients who opened a shared listing in the last 3 days, most opens first,
+  with what they opened and a Call button; tile "Hot clients".
+- **Clients**: tab "🔥 Opened listings" and a 🔥 badge; **client page**: a badge and "Opened a listing" in the history.
+- **Match cards**: "👀 Opened 3× · last 2 h ago".
+- **Morning email**: "Call them first", the clients who opened listings since yesterday.
+
+## Renewals and referrals (`deals.js`, `deal-actions.js`, `/admin/renewals`)
+
+Business from clients the firm already closed.
+
+- **Record the deal** on a client (opens by itself when the client is moved to Won): rented or bought, the listing
+  (optionally marked rented/sold), rent or price, commission; for rentals the agreement start, months (default 11,
+  the end date is worked out) and the landlord's name and mobile.
+- **Add a rental** on the Renewals page: tenancies closed before Nexora, so their renewals are not missed.
+- **Agreements ending soon**: from 60 days before the end until 45 days after. WhatsApp tenant / WhatsApp landlord
+  (Hinglish message written, both need a deal again), then **Renewing**, **Renewed** (a new agreement from the next
+  day, new rent), **Moving out** (the tenant goes back to New with a follow-up today, so matching starts again) or
+  **Close**. Also on the dashboard (30 days) and in the morning email (not contacted yet, or already ended).
+- **Ask for a referral**: 3–60 days after a deal; one tap opens WhatsApp with the request. **Ask for a Google
+  review** too, once the firm pastes its review link on the Renewals page.
+- **Referred by** on the client page (the referrer's mobile; someone new is added as a client). The Renewals page
+  shows who sends the most clients and the latest referred clients.
+
 ## Setup
 
-Run `supabase/15_clients.sql`. Until then the dashboard says the system is being set up and the rest of the
+Run `supabase/15_clients.sql`, and `supabase/18_deals_and_share_links.sql` for renewals, referrals and tracked links (until then those parts stay hidden and shares use the plain listing address). Until then the dashboard says the system is being set up and the rest of the
 admin works as before.
 
 | File | What |
@@ -65,4 +94,6 @@ admin works as before.
 | `sync.js` | Taking in enquiries and calls; recomputing matches |
 | `format.js` | Stages, source names, the WhatsApp share message |
 | `actions.js` | Add client, stage and follow-up, requirement, notes, share, Riya calls |
+| `share-links.js` | Tracked listing links: make, record opens, hot clients |
+| `deals.js`, `deal-actions.js` | Deals, renewals, referral and review requests, referrers |
 | `admin/` | Dashboard, Clients, Client, MatchCard, forms, Clients who want this |

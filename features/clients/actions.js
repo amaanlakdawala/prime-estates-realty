@@ -9,6 +9,7 @@ import { mergeIntoClient, parseAmount, parseRequirement, describeRequirement } f
 import { runMatching } from './sync';
 import { STAGES, shareMessage, stageOf, waNumber } from './format';
 import { whatsappLink } from '@/lib/format';
+import { shareLinkFor } from './share-links';
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || 'https://nexorautomate.netlify.app';
 const clip = (v, n) => (v ?? '').toString().trim().slice(0, n);
@@ -131,7 +132,12 @@ export async function shareMatch(matchId) {
     const db = createAdminClient();
     const m = await ownMatch(db, firm.id, matchId);
     const l = m.listings;
-    const link = firm.website_enabled !== false && l.show_on_website !== false ? `${SITE}/${firm.slug}/properties/${l.id}` : null;
+    let link = null;
+    if (firm.website_enabled !== false && l.show_on_website !== false) {
+      // A tracked link, so the firm sees when the client opens it; the plain address until supabase/18 is run.
+      link = await shareLinkFor({ firmId: firm.id, clientId: m.client_id, listingId: l.id, matchId: m.id })
+        .catch(() => `${SITE}/${firm.slug}/properties/${l.id}`);
+    }
     const text = shareMessage({ client: m.clients, listing: l, firmName: firm.name, link });
     await db.from('client_matches').update({ status: 'shared', shared_at: new Date().toISOString() }).eq('id', m.id);
     await log(db, firm.id, m.client_id, 'share', `Shared on WhatsApp: ${l.title} (${l.locality}).`);

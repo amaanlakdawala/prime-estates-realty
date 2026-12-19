@@ -8,7 +8,7 @@ import { callAboutMatch, setMatchStatus, shareMatch } from '../actions';
 const STATUS = { new: ['New match', 'bg-accent/20'], shared: ['Shared', 'bg-brand-light text-brand-dark'], interested: ['Interested', 'bg-green-100 text-green-800'], not_interested: ['Not interested', 'bg-mist text-muted'] };
 
 // One client ↔ listing match with its actions. show: 'both' (dashboard), 'listing' (client page), 'client' (listing page).
-// m: { id, score, reasons, status, client: { id, name, phone, req }, listing: { id, title, locality, price, photo } }
+// m: { id, score, reasons, status, opened ("Opened 3× · last 2 h ago" or null), client: { id, name, phone, req }, listing: { id, title, locality, price, photo } }
 export default function MatchCard({ m, show = 'both', canCall = false }) {
   const router = useRouter();
   const [message, setMessage] = useState(null);
@@ -41,6 +41,7 @@ export default function MatchCard({ m, show = 'both', canCall = false }) {
           <div className="flex flex-wrap items-center gap-2">
             <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${tone}`}>{label}</span>
             <span className="text-xs font-semibold text-muted">{m.score}% fit</span>
+            {m.opened && <span className="rounded-full bg-orange-100 px-2.5 py-0.5 text-xs font-semibold text-orange-800">👀 {m.opened}</span>}
           </div>
           {show !== 'listing' && (
             <p className="mt-1 font-semibold">

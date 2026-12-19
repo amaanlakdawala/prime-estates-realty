@@ -24,6 +24,7 @@ file, click **Run**. Each file is safe to run again unless it says otherwise bel
 | 15 | `15_clients.sql` | Clients: requirements, automatic matching to listings, pipeline, dashboard |
 | 16 | `16_match_alerts.sql` | Daily match alert: each firm's morning email with new matches and follow-ups due |
 | 17 | `17_lead_portals.sql` | Which property portals each lead advertises on (portal brokers are called first) |
+| 18 | `18_deals_and_share_links.sql` | Deals, rental renewals and referrals; tracked listing links ("client opened your listing") |
 
 ## Scheduled jobs (`cron/`), last
 

@@ -8,6 +8,9 @@ import { STAGES, sourceLabel, stageOf, todayIST } from '../format';
 import { firmRow, loadMatches, notSetUp } from './data';
 import MatchCard from './MatchCard';
 import { SendAlertButton } from './ClientForms';
+import { hotClients } from '../share-links';
+import { referralsToAsk, renewalsDue } from '../deals';
+import { ago, whenText } from '../format';
 
 const ACTIVE = ['new', 'contacted', 'site_visit', 'negotiation'];
 
@@ -21,13 +24,16 @@ export default async function DashboardPage() {
   const today = todayIST();
   const monthStart = new Date(); monthStart.setUTCDate(1); monthStart.setUTCHours(0, 0, 0, 0);
 
-  const [{ data: clients, error }, { count: enquiries7 }, { count: aiCalls }, { matches, error: mErr }, { count: newMatches }] = await Promise.all([
+  const [{ data: clients, error }, { count: enquiries7 }, { count: aiCalls }, { matches, error: mErr }, { count: newMatches }, hot, renewals, referrals] = await Promise.all([
     db.from('clients').select('id, name, phone, stage, next_follow_up, source, created_at, req_deal, req_type, req_bhk_min, req_bhk_max, req_budget_min, req_budget_max, req_areas')
       .eq('firm_id', firm.id).order('created_at', { ascending: false }).limit(5000),
     db.from('enquiries').select('id', { count: 'exact', head: true }).eq('firm_id', firm.id).gte('created_at', new Date(Date.now() - 7 * 864e5).toISOString()),
     db.from('calls').select('id', { count: 'exact', head: true }).eq('firm_id', firm.id).gte('created_at', monthStart.toISOString()),
     loadMatches(firm.id, (q) => q.eq('status', 'new'), 8),
     db.from('client_matches').select('id', { count: 'exact', head: true }).eq('firm_id', firm.id).eq('status', 'new'),
+    hotClients(firm.id),
+    renewalsDue(firm.id),
+    referralsToAsk(firm.id),
   ]);
 
   if (notSetUp(error) || notSetUp(mErr)) {
@@ -43,11 +49,16 @@ export default async function DashboardPage() {
   const active = all.filter((c) => ACTIVE.includes(c.stage));
   const due = active.filter((c) => c.next_follow_up && c.next_follow_up <= today).sort((a, b) => a.next_follow_up.localeCompare(b.next_follow_up));
   const counts = Object.fromEntries(STAGES.map((s) => [s.value, all.filter((c) => c.stage === s.value).length]));
+  const byId = new Map(all.map((c) => [c.id, c]));
+  const hotList = hot.filter((h) => byId.has(h.clientId)).map((h) => ({ ...h, client: byId.get(h.clientId) }));
+  const renewalsSoon = renewals.deals.filter((d) => d.daysLeft <= 30);
   const tiles = [
     ['New enquiries', enquiries7 ?? 0, 'last 7 days', '/admin/enquiries'],
+    ['Hot clients', hotList.length, 'opened your listings (3 days)', '#hot'],
     ['New matches', newMatches ?? 0, 'to share with clients', '#matches'],
     ['Follow-ups due', due.length, 'today or overdue', '/admin/clients?view=followups'],
     ['Site visits', counts.site_visit, 'clients at this stage', '/admin/clients?stage=site_visit'],
+    ['Renewals', renewals.deals.length, 'agreements ending in 60 days', '/admin/renewals'],
     ['AI calls', aiCalls ?? 0, 'this month', '/admin/calls'],
   ];
 
@@ -64,7 +75,7 @@ export default async function DashboardPage() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4 lg:grid-cols-7">
         {tiles.map(([label, value, sub, href]) => (
           <Link key={label} href={href} className="rounded-xl border border-line bg-white p-4 hover:border-brand">
             <p className="font-display text-3xl font-semibold">{value}</p>
@@ -73,6 +84,27 @@ export default async function DashboardPage() {
           </Link>
         ))}
       </div>
+
+      {hotList.length > 0 && (
+        <section id="hot" className="rounded-xl border border-orange-200 bg-orange-50 p-5">
+          <h2 className="text-lg font-semibold">🔥 Call them now: they opened your listings</h2>
+          <p className="text-sm text-muted">Clients who opened a listing you shared on WhatsApp in the last 3 days. Opening it again and again means they are interested.</p>
+          <ul className="mt-3 divide-y divide-orange-200">
+            {hotList.slice(0, 8).map((h) => (
+              <li key={h.clientId} className="flex flex-wrap items-center justify-between gap-3 py-2.5 text-sm">
+                <span className="min-w-0">
+                  <Link href={`/admin/clients/${h.clientId}`} className="font-semibold hover:underline">{h.client.name || h.client.phone}</Link>
+                  <span className="text-muted"> opened {h.listings.map((l) => `${l.title}${l.opens > 1 ? ` (${l.opens}×)` : ''}`).join(', ')}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-3">
+                  <span className="text-xs font-semibold text-orange-800">{h.opens}× · last {ago(h.lastAt)}</span>
+                  <a href={`tel:${h.client.phone}`} className="btn-outline bg-white py-1 text-sm">Call</a>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section>
         <h2 className="text-lg font-semibold">Pipeline</h2>
@@ -117,6 +149,32 @@ export default async function DashboardPage() {
               </ul>
             )}
           </section>
+          {(renewalsSoon.length > 0 || referrals.deals.length > 0) && (
+            <section>
+              <div className="flex items-baseline justify-between gap-2">
+                <h2 className="text-lg font-semibold">Renewals and referrals</h2>
+                <Link href="/admin/renewals" className="text-sm font-medium text-brand underline">Open</Link>
+              </div>
+              <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-white">
+                {renewalsSoon.slice(0, 5).map((d) => (
+                  <li key={d.id}>
+                    <Link href="/admin/renewals" className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-mist">
+                      <span className="min-w-0"><span className="block truncate font-semibold">{d.clients.name || d.clients.phone}</span><span className="block truncate text-muted">Agreement {d.daysLeft < 0 ? 'ended' : 'ends'} {whenText(d.daysLeft)}{d.property ? ` · ${d.property}` : ''}</span></span>
+                      <span className={`shrink-0 text-xs font-semibold ${d.daysLeft < 0 ? 'text-red-700' : 'text-orange-700'}`}>Renewal</span>
+                    </Link>
+                  </li>
+                ))}
+                {referrals.deals.slice(0, 3).map((d) => (
+                  <li key={d.id}>
+                    <Link href="/admin/renewals" className="flex items-center justify-between gap-3 px-4 py-3 text-sm hover:bg-mist">
+                      <span className="min-w-0"><span className="block truncate font-semibold">{d.clients.name || d.clients.phone}</span><span className="block truncate text-muted">{d.deal === 'rent' ? 'Rented' : 'Bought'} recently: ask for a referral</span></span>
+                      <span className="shrink-0 text-xs font-semibold text-brand-dark">Referral</span>
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </section>
+          )}
           <section>
             <h2 className="text-lg font-semibold">Newest clients</h2>
             <ul className="mt-3 divide-y divide-line rounded-xl border border-line bg-white">

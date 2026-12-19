@@ -8,6 +8,7 @@ import { STAGES, sourceLabel, stageOf, todayIST } from '../format';
 import { firmRow, loadMatches, notSetUp } from './data';
 import { AddClientForm } from './ClientForms';
 import MatchCard from './MatchCard';
+import { hotClients } from '../share-links';
 
 const ACTIVE = ['new', 'contacted', 'site_visit', 'negotiation'];
 
@@ -20,10 +21,12 @@ export default async function ClientsPage({ searchParams }) {
   await refreshClients(firm);
   const db = createAdminClient();
 
-  const [{ data: clients, error }, { data: matchRows }] = await Promise.all([
+  const [{ data: clients, error }, { data: matchRows }, hot] = await Promise.all([
     db.from('clients').select('*').eq('firm_id', firm.id).order('last_activity_at', { ascending: false }).limit(5000),
     db.from('client_matches').select('client_id, status').eq('firm_id', firm.id).in('status', ['new', 'shared', 'interested']).limit(20000),
+    hotClients(firm.id, { limit: 500 }),
   ]);
+  const hotById = new Map(hot.map((h) => [h.clientId, h]));
   if (notSetUp(error)) {
     return <p className="text-muted">The clients system is being set up. {ctx.isPlatformAdmin ? 'Run supabase/15_clients.sql in Supabase, then reload.' : 'Please check back shortly.'}</p>;
   }
@@ -34,7 +37,7 @@ export default async function ClientsPage({ searchParams }) {
   for (const m of matchRows ?? []) matchCount.set(m.client_id, (matchCount.get(m.client_id) ?? 0) + 1);
   const due = all.filter((c) => ACTIVE.includes(c.stage) && c.next_follow_up && c.next_follow_up <= today);
   const needle = q.trim().toLowerCase();
-  let shown = view === 'followups' ? due : stage ? all.filter((c) => c.stage === stage) : all;
+  let shown = view === 'followups' ? due : view === 'hot' ? all.filter((c) => hotById.has(c.id)).sort((a, b) => hotById.get(b.id).opens - hotById.get(a.id).opens) : stage ? all.filter((c) => c.stage === stage) : all;
   if (needle) shown = shown.filter((c) => `${c.name} ${c.phone} ${(c.req_areas ?? []).join(' ')} ${c.req_notes}`.toLowerCase().includes(needle));
   const { matches } = view === 'matches' ? await loadMatches(firm.id, (mq) => mq.in('status', ['new', 'shared', 'interested']), 100) : { matches: [] };
 
@@ -57,6 +60,7 @@ export default async function ClientsPage({ searchParams }) {
       <div className="flex flex-wrap gap-2">
         {tab('/admin/clients', 'All', all.length, !stage && !view)}
         {STAGES.map((s) => tab(`/admin/clients?stage=${s.value}`, s.label, all.filter((c) => c.stage === s.value).length, stage === s.value))}
+        {tab('/admin/clients?view=hot', '🔥 Opened listings', hot.filter((h) => all.some((c) => c.id === h.clientId)).length, view === 'hot')}
         {tab('/admin/clients?view=followups', 'Follow-ups due', due.length, view === 'followups')}
         {tab('/admin/clients?view=matches', 'Matches', matchRows?.length ?? 0, view === 'matches')}
       </div>
@@ -81,6 +85,7 @@ export default async function ClientsPage({ searchParams }) {
                     <tr key={c.id} className="align-top hover:bg-mist/60">
                       <td className="px-4 py-3">
                         <Link href={`/admin/clients/${c.id}`} className="font-semibold text-brand hover:underline">{c.name || c.phone}</Link>
+                        {hotById.has(c.id) && <span className="ml-2 rounded-full bg-orange-100 px-2 py-0.5 text-xs font-semibold text-orange-800" title="Opened listings you shared, in the last 3 days">🔥 {hotById.get(c.id).opens}×</span>}
                         <span className="block text-xs text-muted">{c.phone} · {sourceLabel(c.source)}</span>
                       </td>
                       <td className="max-w-[18rem] px-4 py-3">{describeRequirement(c)}</td>
